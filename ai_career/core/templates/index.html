@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Career Copilot</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card shadow">
+                    <div class="card-header bg-primary text-white">
+                        <h2 class="mb-0">AI Career Copilot</h2>
+                        <p class="mb-0">Match your resume with job descriptions</p>
+                    </div>
+                    <div class="card-body">
+                        <form method="POST" enctype="multipart/form-data">
+                            {% csrf_token %}
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Upload Resume (PDF/DOCX or TXT)</label>
+                                <input type="file" name="resume" class="form-control" accept=".pdf,.docx,.txt">
+                                <div class="form-text">Supported formats: PDF, DOCX, TXT</div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Job Description</label>
+                                <textarea name="job_description" class="form-control" rows="8" placeholder="Paste the job description here...">{{ request.POST.job_description }}</textarea>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary w-100">
+                                Analyze Match
+                            </button>
+                        </form>
+
+                        <!-- Debug Information -->
+                        {% if debug_info %}
+                        <div class="alert alert-secondary mt-3">
+                            <h6>Debug Info:</h6>
+                            <p>Resume extracted: {{ debug_info.resume_extracted }}</p>
+                            <p>Job description provided: {{ debug_info.jd_provided }}</p>
+                            <p>Resume text length: {{ resume_text_length|default:"0" }}</p>
+                            <p>Job description length: {{ jd_text_length|default:"0" }}</p>
+                        </div>
+                        {% endif %}
+
+                        {% if error %}
+                        <div class="alert alert-danger mt-4">
+                            <strong>Error:</strong> {{ error }}
+                        </div>
+                        {% endif %}
+
+                        <!-- Results Section -->
+                        {% if match_score != None %}
+                        <hr class="my-4">
+                        <div class="result-section">
+                            <h3 class="text-center mb-4">Analysis Results</h3>
+                            
+                            <div class="text-center mb-4">
+                                <div class="display-4 fw-bold text-primary">{{ match_score }}%</div>
+                                <div class="text-muted">Match Score</div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-4">
+                                    <div class="card h-100">
+                                        <div class="card-header bg-success text-white">
+                                            <h5 class="mb-0">Common Keywords</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            {% if common_keywords %}
+                                                <ul class="list-group list-group-flush">
+                                                    {% for keyword in common_keywords %}
+                                                    <li class="list-group-item">{{ keyword }}</li>
+                                                    {% endfor %}
+                                                </ul>
+                                            {% else %}
+                                                <p class="text-muted">No common keywords found</p>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6 mb-4">
+                                    <div class="card h-100">
+                                        <div class="card-header bg-warning text-dark">
+                                            <h5 class="mb-0">Missing Skills</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            {% if missing_skills %}
+                                                <ul class="list-group list-group-flush">
+                                                    {% for skill in missing_skills %}
+                                                    <li class="list-group-item">{{ skill }}</li>
+                                                    {% endfor %}
+                                                </ul>
+                                            {% else %}
+                                                <p class="text-muted">No missing skills found</p>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="alert alert-info">
+                                <strong>Tip:</strong> Add the missing skills to your resume to improve your match score!
+                            </div>
+                        </div>
+                        <!-- Add this section to your results area in index.html, after the existing results -->
+                        {% if gemini_analysis and gemini_analysis.match_assessment != "Analysis Unavailable" %}
+                        <hr class="my-5">
+                        <div class="gemini-analysis-section">
+                            <h3 class="text-center mb-4">🎯 AI Career Insights</h3>
+                            
+                            <div class="row mb-4">
+                                <div class="col-md-4">
+                                    <div class="card text-center">
+                                        <div class="card-body">
+                                            <h5 class="card-title">Match Assessment</h5>
+                                            <h3 class="text-primary">{{ gemini_analysis.match_assessment }}</h3>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-8">
+                                    <div class="card">
+                                        <div class="card-body">
+                                            <h5 class="card-title">Analysis</h5>
+                                            <p class="card-text">{{ gemini_analysis.detailed_analysis }}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-4">
+                                    <div class="card h-100">
+                                        <div class="card-header bg-success text-white">
+                                            <h5 class="mb-0">Your Strengths</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <ul class="list-group list-group-flush">
+                                                {% for strength in gemini_analysis.strengths %}
+                                                <li class="list-group-item">{{ strength }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6 mb-4">
+                                    <div class="card h-100">
+                                        <div class="card-header bg-warning text-dark">
+                                            <h5 class="mb-0">Improvement Areas</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <ul class="list-group list-group-flush">
+                                                {% for area in gemini_analysis.improvement_areas %}
+                                                <li class="list-group-item">{{ area }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="card mb-4">
+                                <div class="card-header bg-info text-white">
+                                    <h5 class="mb-0">🎯 Recommendations</h5>
+                                </div>
+                                <div class="card-body">
+                                    <ol>
+                                        {% for rec in gemini_analysis.recommendations %}
+                                        <li class="mb-2">{{ rec }}</li>
+                                        {% endfor %}
+                                    </ol>
+                                </div>
+                            </div>
+                            
+                            <div class="alert alert-secondary">
+                                <h6>Next Steps:</h6>
+                                <p>{{ gemini_analysis.next_steps }}</p>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        <!-- Interview Questions Section -->
+                        {% if interview_questions %}
+                        <hr class="my-4">
+                        <div class="interview-questions-section">
+                            <h4 class="mb-3">💬 Potential Interview Questions</h4>
+                            <div class="row">
+                                {% for question in interview_questions %}
+                                <div class="col-md-6 mb-3">
+                                    <div class="card">
+                                        <div class="card-body">
+                                            <p class="card-text">{{ question }}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% elif request.method == "POST" %}
+                        <div class="alert alert-warning mt-4">
+                            <strong>No results to display.</strong> 
+                            This might be because no content was processed. Check if your resume file was readable and job description was provided.
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
